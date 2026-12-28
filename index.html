@@ -107,7 +107,7 @@
       </div>
       <div class="header-actions">
         <button class="btn btn-light" id="btnLock" onclick="openPinModal()">Mode Operator: Terkunci</button>
-        <a class="btn btn-light" id="sheetLink" href="#" target="_blank">Buka Dashboard Sheets</a>
+        <a class="btn btn-light" id="sheetLink" href="#" target="_blank" rel="noopener">Buka Dashboard Sheets</a>
       </div>
     </div>
 
@@ -179,7 +179,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycby9PCnmOTFwLyAHgEjpP9tEOMKxoRicvy4FSm5A6qio3xXXOHWTOwyuuaKcvIPnQHMLMg/exec";
-    const SHEET_DASHBOARD_URL = "1uXK4HMmB_XbSVBc56aas0Ui8Ty0z2uvr_0LEZU8qNVQ";
+    const SHEET_DASHBOARD_URL = "https://docs.google.com/spreadsheets/d/1uXK4HMmB_XbSVBc56aas0Ui8Ty0z2uvr_0LEZU8qNVQ/edit";
     document.getElementById("sheetLink").href = SHEET_DASHBOARD_URL;
 
     let operatorPin = sessionStorage.getItem("pbb_pin") || "";
@@ -243,7 +243,7 @@
 
         renderCharts(d);
       } catch (e) {
-        console.error(e);
+        console.error("Gagal memuat statistik:", e);
       }
     }
 
@@ -315,7 +315,7 @@
           `;
         }).join("");
       } catch (e) {
-        box.innerHTML = `<div class="empty">Gagal memuat hasil pencarian.</div>`;
+        box.innerHTML = `<div class="empty">Gagal memuat hasil pencarian. Pastikan Apps Script di-deploy dengan akses <b>Anyone</b>.</div>`;
       }
     }
 
@@ -326,6 +326,7 @@
       try {
         const res = await fetch(API_URL, {
           method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ rowIndex, tglBayar, pin: operatorPin })
         });
         const out = await res.json();
