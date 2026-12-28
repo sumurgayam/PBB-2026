@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pencarian & Pembayaran PBB-P2 Desa Sumurgayam 2026</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --lunas-bg: #dcfce7;
+      --lunas-text: #166534;
+      --belum-bg: #fee2e2;
+      --belum-text: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .header {
+      background: var(--primary); color: #fff; padding: 20px 24px;
+      border-radius: 14px; margin-bottom: 20px;
+    }
+    .header h1 { margin: 0; font-size: 20px; }
+    .header p { margin: 4px 0 0; font-size: 13px; opacity: 0.9; }
+
+    /* Dashboard KPI */
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card); padding: 16px; border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 22px; font-weight: 700; margin-top: 4px; color: var(--primary-dark); }
+    .progress-wrap { background: #e2e8f0; border-radius: 99px; height: 10px; margin-top: 10px; overflow: hidden; }
+    .progress-bar { background: #16a34a; height: 100%; width: 0%; transition: width 0.4s ease; }
+
+    /* Search Box */
+    .search-card {
+      background: var(--card); padding: 20px; border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 16px;
+    }
+    .search-row { display: flex; gap: 10px; }
+    .search-row input {
+      flex: 1; padding: 12px 14px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 15px; outline: none;
+    }
+    .search-row input:focus { border-color: var(--primary); }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 12px 20px;
+      border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 6px; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+    /* Results */
+    .result-card {
+      background: var(--card); padding: 16px; border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 10px;
+      border-left: 6px solid #cbd5e1; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .result-card.lunas { background: #f0fdf4; border-left-color: #16a34a; }
+    .result-card.belum { background: #fef2f2; border-left-color: #dc2626; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 700; margin-left: 6px;
+    }
+    .badge.lunas { background: var(--lunas-bg); color: var(--lunas-text); }
+    .badge.belum { background: var(--belum-bg); color: var(--belum-text); }
+    .meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .pay-box { display: flex; align-items: center; gap: 8px; }
+    .pay-box input[type="date"] {
+      padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 30px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>PBB-P2 Desa Sumurgayam 2026</h1>
+      <p>Pencarian Cepat & Pencatatan Pembayaran — Data Terhubung Langsung ke Google Sheets</p>
+    </div>
+
+    <!-- Dashboard Persentase -->
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Total SPPT</div>
+        <div class="stat-value" id="st-total">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sudah Lunas</div>
+        <div class="stat-value" id="st-lunas" style="color:#16a34a;">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Belum Bayar</div>
+        <div class="stat-value" id="st-belum" style="color:#dc2626;">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Persentase Lunas</div>
+        <div class="stat-value" id="st-persen">0%</div>
+        <div class="progress-wrap"><div class="progress-bar" id="st-bar"></div></div>
+      </div>
+    </div>
+
+    <!-- Pencarian Tertutup -->
+    <div class="search-card">
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="Ketik Nama Pemilik / Wajib Pajak atau Alamat..." />
+        <button class="btn" onclick="cariData()">Cari</button>
+      </div>
+      <div class="hint">Data DHKP tersimpan tertutup. Hanya data yang sesuai pencarian yang akan ditampilkan.</div>
+    </div>
+
+    <!-- Hasil Pencarian -->
+    <div id="results">
+      <div class="empty">Silakan ketik nama atau alamat untuk mencari data PBB.</div>
+    </div>
+  </div>
+
+  <script>
+    // GANTI DENGAN URL APPS SCRIPT ANDA
+    const API_URL = "https://script.google.com/macros/s/AKfycby9PCnmOTFwLyAHgEjpP9tEOMKxoRicvy4FSm5A6qio3xXXOHWTOwyuuaKcvIPnQHMLMg/exec";
+
+    function rupiah(n) {
+      return "Rp " + Number(n || 0).toLocaleString("id-ID");
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch(`${API_URL}?action=stats`);
+        const d = await res.json();
+        document.getElementById("st-total").textContent = d.totalSppt.toLocaleString("id-ID");
+        document.getElementById("st-lunas").textContent = d.totalLunas.toLocaleString("id-ID");
+        document.getElementById("st-belum").textContent = d.totalBelum.toLocaleString("id-ID");
+        document.getElementById("st-persen").textContent = d.persenSppt + "%";
+        document.getElementById("st-bar").style.width = d.persenSppt + "%";
+      } catch (e) {
+        console.error("Gagal memuat statistik:", e);
+      }
+    }
+
+    async function cariData() {
+      const q = document.getElementById("searchInput").value.trim();
+      const box = document.getElementById("results");
+      if (!q) {
+        box.innerHTML = `<div class="empty">Masukkan kata kunci nama atau alamat terlebih dahulu.</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="empty">Mencari data...</div>`;
+
+      try {
+        const res = await fetch(`${API_URL}?action=search&q=${encodeURIComponent(q)}`);
+        const items = await res.json();
+
+        if (!items.length) {
+          box.innerHTML = `<div class="empty">Data dengan kata kunci "<b>${q}</b>" tidak ditemukan.</div>`;
+          return;
+        }
+
+        box.innerHTML = items.map(item => {
+          const isLunas = !!item.tglBayar;
+          const cls = isLunas ? "lunas" : "belum";
+          const label = isLunas ? "LUNAS" : "BELUM BAYAR";
+          return `
+            <div class="result-card ${cls}" id="card-${item.rowIndex}">
+              <div>
+                <strong>${item.nama}</strong>
+                <span class="badge ${cls}">${label}</span>
+                <div class="meta">Alamat: ${item.alamat}</div>
+                <div class="meta">NOP: ${item.nop} | Pajak: <b>${rupiah(item.pajak)}</b></div>
+              </div>
+              <div class="pay-box">
+                <input type="date" id="tgl-${item.rowIndex}" value="${item.tglBayar}" />
+                <button class="btn btn-sm" onclick="simpanBayar(${item.rowIndex})">Simpan</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        box.innerHTML = `<div class="empty">Gagal terhubung ke Google Sheets. Pastikan API_URL sudah benar.</div>`;
+      }
+    }
+
+    async function simpanBayar(rowIndex) {
+      const tglBayar = document.getElementById(`tgl-${rowIndex}`).value;
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ rowIndex, tglBayar })
+        });
+        alert(tglBayar ? "Tanggal bayar disimpan & ditandai LUNAS!" : "Status dikembalikan ke BELUM BAYAR.");
+        cariData();
+        loadStats();
+      } catch (e) {
+        alert("Gagal menyimpan ke Google Sheets.");
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") cariData();
+    });
+
+    loadStats();
+  </script>
+</body>
+</html>
